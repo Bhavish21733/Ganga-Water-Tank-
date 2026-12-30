@@ -5,29 +5,8 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# Maintenance mode — remove or comment out the [[redirects]] blocks below to bring the site back online.
-[[redirects]]
-  from = "/maintenance.html"
-  to = "/maintenance.html"
-  status = 200
-
-[[redirects]]
-  from = "/assets/*"
-  to = "/assets/:splat"
-  status = 200
-
-[[redirects]]
-  from = "/favicon.ico"
-  to = "/favicon.ico"
-  status = 200
-
-[[redirects]]
-  from = "/robots.txt"
-  to = "/robots.txt"
-  status = 200
-
+# Maintenance mode — set MAINTENANCE_MODE = false in build.js and remove this redirect to bring the site back online.
 [[redirects]]
   from = "/*"
   to = "/maintenance.html"
-  status = 307
-  force = true
+  status = 302

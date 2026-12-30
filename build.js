@@ -2,6 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const config = require('./js/cloudinary-config.js');
 
+// Set to false (and remove the [[redirects]] block in netlify.toml) to restore the full site.
+const MAINTENANCE_MODE = true;
+
 // 1. Load environment variables manually to avoid unnecessary dependencies
 if (fs.existsSync('.env')) {
   const envFile = fs.readFileSync('.env', 'utf-8');
@@ -39,12 +42,15 @@ function getTransformation(key) {
 
 // 4. File Processing Setup
 const distDir = path.join(__dirname, 'dist');
-if (!fs.existsSync(distDir)) {
-  fs.mkdirSync(distDir, { recursive: true });
+if (fs.existsSync(distDir)) {
+  fs.rmSync(distDir, { recursive: true, force: true });
 }
+fs.mkdirSync(distDir, { recursive: true });
 
 // Ensure nested directories exist in dist
-const directoriesToCopy = ['css', 'js', 'blog', 'assets/fonts']; // exclude assets/images
+const directoriesToCopy = MAINTENANCE_MODE
+  ? ['assets']
+  : ['css', 'js', 'blog', 'assets/fonts']; // exclude assets/images
 directoriesToCopy.forEach(dir => {
   const dest = path.join(distDir, dir);
   if (!fs.existsSync(dest)) {
@@ -70,11 +76,15 @@ function copyDir(src, dest) {
 
 // Copy static assets
 console.log('Copying static assets...');
-copyDir(path.join(__dirname, 'css'), path.join(distDir, 'css'));
-copyDir(path.join(__dirname, 'js'), path.join(distDir, 'js'));
+if (!MAINTENANCE_MODE) {
+  copyDir(path.join(__dirname, 'css'), path.join(distDir, 'css'));
+  copyDir(path.join(__dirname, 'js'), path.join(distDir, 'js'));
+}
 copyDir(path.join(__dirname, 'assets'), path.join(distDir, 'assets'));
 
-const rootFiles = ['robots.txt', 'sitemap.xml', 'favicon.ico'];
+const rootFiles = MAINTENANCE_MODE
+  ? ['robots.txt', 'favicon.ico']
+  : ['robots.txt', 'sitemap.xml', 'favicon.ico'];
 rootFiles.forEach(file => {
   if (fs.existsSync(file)) {
     fs.copyFileSync(file, path.join(distDir, file));
@@ -146,6 +156,16 @@ function processHtmlFile(filePath, destPath) {
 }
 
 // Find all HTML files in root and blog
+if (MAINTENANCE_MODE) {
+  console.log('Maintenance mode enabled: publishing maintenance page only.');
+  const maintenanceSrc = path.join(__dirname, 'maintenance.html');
+  ['maintenance.html', 'index.html', '404.html'].forEach(outputFile => {
+    processHtmlFile(maintenanceSrc, path.join(distDir, outputFile));
+  });
+  console.log('Build complete! Maintenance page generated in dist/');
+  process.exit(0);
+}
+
 const htmlFiles = fs.readdirSync(__dirname).filter(f => f.endsWith('.html'));
 const blogFiles = fs.existsSync('blog') ? fs.readdirSync('blog').filter(f => f.endsWith('.html')).map(f => `blog/${f}`) : [];
 
